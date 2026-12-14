@@ -1,0 +1,55 @@
+# Запуск из готовых образов, без сборки (см. HANDOFF.md). Имя проекта задано явно, чтобы имена сети и томов
+# не зависели от названия папки.
+name: votebot
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: mm-votebot-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-votebot}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?задайте POSTGRES_PASSWORD в .env}
+      POSTGRES_DB: ${POSTGRES_DB:-votebot}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-votebot} -d ${POSTGRES_DB:-votebot}"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+
+  votebot:
+    image: mm-votebot-nikiforov:latest
+    container_name: mm-votebot
+    # Бот нужен и во время акции, и после неё: Docker поднимает его после любого сбоя.
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    env_file:
+      - .env
+    environment:
+      # Внутри compose ходим к БД по имени сервиса (переопределяет DB_DSN из .env).
+      DB_DSN: postgresql://${POSTGRES_USER:-votebot}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-votebot}
+    ports:
+      - "${BOT_HOST_PORT:-8085}:${BUTTON_PORT:-8081}"
+    volumes:
+      # Фото участников и отчёты.
+      - ./data:/app/data
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "5"
+    healthcheck:
+      test: ["CMD-SHELL", "python -c \"import urllib.request; urllib.request.urlopen('http://localhost:${BUTTON_PORT:-8081}/health', timeout=3)\" || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+
+volumes:
+  # Том с базой. Если база осталась от прежней версии, укажите её том в PGDATA_VOLUME.
+  pgdata:
+    name: ${PGDATA_VOLUME:-votebot_pgdata}

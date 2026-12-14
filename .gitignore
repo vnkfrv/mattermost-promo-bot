@@ -1,0 +1,19 @@
+.env
+.venv/
+__pycache__/
+*.pyc
+data/
+*.db
+*.db-wal
+*.db-shm
+.DS_Store
+# только на этой машине: старые версии, документы Word, фото
+archive/
+docs/
+materials/
+# тестовое фото для проверки ИИ-шлюза — своё на каждой машине
+testphoto.*
+# файлы образов и папка передачи (см. HANDOFF.md)
+*.tar
+*.tar.gz
+votebot-handoff/

@@ -1,0 +1,16 @@
+# НЕ попадает в образ (секреты/данные/мусор сборки).
+.*
+data/
+**/__pycache__/
+*.pyc
+*.db
+*.db-wal
+*.db-shm
+archive/
+docs/
+materials/
+tests/
+*.md
+*.tar
+*.tar.gz
+votebot-handoff/
